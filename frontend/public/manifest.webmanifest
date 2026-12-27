@@ -1,0 +1,11 @@
+{
+  "name": "Oxford Gulf Translator",
+  "short_name": "Oxford Gulf",
+  "description": "Offline-ready document workspace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#10243a",
+  "lang": "ar",
+  "dir": "rtl"
+}
