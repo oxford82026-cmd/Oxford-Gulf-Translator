@@ -9,7 +9,15 @@ const languages = [
 const accepted = ".docx,.pdf,.txt,.md,.csv,.tsv,.xlsx,.pptx,.html,.htm,.rtf,.odt,.json,.xml";
 
 export default function App() {
-  const [file, setFile] = useState(null);\n  const API = import.meta.env.VITE_API_URL || "http://localhost:8000";\n  const [authMode, setAuthMode] = useState("checking");\n  const [username, setUsername] = useState("");\n  const [password, setPassword] = useState("");\n  const [authError, setAuthError] = useState("");\n  const [token, setToken] = useState(() => localStorage.getItem("ogt_token") || "");\n  useEffect(() => { fetch(API + "/api/auth/status").then(r=>r.json()).then(s=>setAuthMode(token ? "ready" : s.setup_required ? "setup" : "login")).catch(()=>setAuthMode("offline")); }, []);\n  async function authenticate(e) { e.preventDefault(); setAuthError(""); try { const r=await fetch(API + (authMode === "setup" ? "/api/auth/setup" : "/api/auth/login"), {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})}); const d=await r.json(); if(!r.ok) throw new Error(d.detail || "تعذر تسجيل الدخول"); localStorage.setItem("ogt_token",d.access_token); setToken(d.access_token); setAuthMode("ready"); setPassword(""); } catch(err) { setAuthError(err.message); } }
+  const [file, setFile] = useState(null);
+  const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+  const [authMode, setAuthMode] = useState("checking");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [token, setToken] = useState(() => localStorage.getItem("ogt_token") || "");
+  useEffect(() => { fetch(API + "/api/auth/status").then(r=>r.json()).then(s=>setAuthMode(token ? "ready" : s.setup_required ? "setup" : "login")).catch(()=>setAuthMode("offline")); }, []);
+  async function authenticate(e) { e.preventDefault(); setAuthError(""); try { const r=await fetch(API + (authMode === "setup" ? "/api/auth/setup" : "/api/auth/login"), {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})}); const d=await r.json(); if(!r.ok) throw new Error(d.detail || "تعذر تسجيل الدخول"); localStorage.setItem("ogt_token",d.access_token); setToken(d.access_token); setAuthMode("ready"); setPassword(""); } catch(err) { setAuthError(err.message); } }
   const [source, setSource] = useState("auto");
   const [target, setTarget] = useState("ar");
   const [busy, setBusy] = useState(false);
@@ -42,7 +50,8 @@ export default function App() {
     finally { setBusy(false); }
   }
 
-  if (authMode !== "ready") return <main className="shell"><section className="workspace auth-panel"><div className="brand-mark"><Languages size={25}/></div><h1>OXFORD GULF</h1><h2>{authMode === "setup" ? "إنشاء حساب المالك الأول" : authMode === "offline" ? "تعذر الاتصال بالخادم" : authMode === "checking" ? "جارٍ التحقق..." : "تسجيل الدخول"}</h2><p>{authMode === "setup" ? "أنشئ اسم المستخدم وكلمة مرور قوية لا تقل عن 12 حرفاً." : "سجّل الدخول للمتابعة إلى مساحة المستندات."}</p>{authMode === "offline" ? <p>تحقق من عنوان API وإمكانية الوصول إلى الخادم.</p> : authMode !== "checking" && <form onSubmit={authenticate}><input className="auth-input" placeholder="اسم المستخدم" value={username} onChange={e=>setUsername(e.target.value)} minLength={3} required/><input className="auth-input" type="password" placeholder="كلمة المرور (12 حرفاً على الأقل)" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} required/><button className="primary">{authMode === "setup" ? "إنشاء الحساب والدخول" : "دخول"}</button>{authError && <div className="notice warning">{authError}</div>}</form>}</section></main>;\n  return <main className="shell">
+  if (authMode !== "ready") return <main className="shell"><section className="workspace auth-panel"><div className="brand-mark"><Languages size={25}/></div><h1>OXFORD GULF</h1><h2>{authMode === "setup" ? "إنشاء حساب المالك الأول" : authMode === "offline" ? "تعذر الاتصال بالخادم" : authMode === "checking" ? "جارٍ التحقق..." : "تسجيل الدخول"}</h2><p>{authMode === "setup" ? "أنشئ اسم المستخدم وكلمة مرور قوية لا تقل عن 12 حرفاً." : "سجّل الدخول للمتابعة إلى مساحة المستندات."}</p>{authMode === "offline" ? <p>تحقق من عنوان API وإمكانية الوصول إلى الخادم.</p> : authMode !== "checking" && <form onSubmit={authenticate}><input className="auth-input" placeholder="اسم المستخدم" value={username} onChange={e=>setUsername(e.target.value)} minLength={3} required/><input className="auth-input" type="password" placeholder="كلمة المرور (12 حرفاً على الأقل)" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} required/><button className="primary">{authMode === "setup" ? "إنشاء الحساب والدخول" : "دخول"}</button>{authError && <div className="notice warning">{authError}</div>}</form>}</section></main>;
+  return <main className="shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark"><Languages size={25}/></div><div><strong>OXFORD GULF</strong><span>DOCUMENT TRANSLATION</span></div></div>
       <div className="top-meta"><span className="secure"><ShieldCheck size={15}/> مساحة عمل للمستندات</span><button className="version" onClick={()=>{localStorage.removeItem("ogt_token");setToken("");setAuthMode("login");}}>تسجيل الخروج</button></div>
