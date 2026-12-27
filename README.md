@@ -1,22 +1,14 @@
 # Oxford Gulf Translator
 
-**Professional multilingual document translation workspace**  
-A self-hostable, open-source starter for translating documents while preserving their original structure as far as the source format and translation engine allow.
+Open-source multilingual document extraction and translation workspace.
 
-> **Important:** Machine translation is not a certified/legal translation. Official documents must be reviewed and stamped by an appropriately licensed translator or authorized body before official submission.
+## Accepted input formats
+DOCX, PDF (text-based), TXT, Markdown, CSV, TSV, XLSX, PPTX, HTML, RTF, ODT, JSON and XML. The result is always generated as an editable Word DOCX file.
 
-## Current starter features
-- Arabic/English right-to-left and left-to-right interface.
-- Document upload endpoint with file-type and size validation.
-- PDF and DOCX text extraction; DOCX output generation.
-- Pluggable translation provider interface (demo provider included).
-- Translation status and clear disclosure when demo mode is active.
-- Docker-ready API and frontend development setup.
+**Not literally every file format is supported.** Legacy binary Office formats (DOC/XLS/PPT), image-only documents, scanned PDFs, audio/video, archives and proprietary formats require conversion or additional modules. Scanned documents need OCR (for example Tesseract) before text can be extracted.
 
-## Architecture
-- `backend/`: Python FastAPI API, document processing and translation service.
-- `frontend/`: React + Vite interface.
-- `docker-compose.yml`: local development stack.
+## Important translation status
+The current built-in provider is a demo placeholder. It proves the upload, extraction and Word-export workflow but does not perform a real translation. Configure a production translation provider before using it for translation work. Never treat machine output as certified legal translation.
 
 ## Run locally
 
@@ -36,22 +28,16 @@ cd frontend
 npm install
 npm run dev
 ```
-Open http://localhost:5173. The API runs at http://localhost:8000 and its OpenAPI docs at /docs.
 
-## Translation engine
-Set `TRANSLATION_PROVIDER` and provider credentials in the backend environment when integrating a production provider. The included demo provider intentionally returns a clearly marked placeholder and must not be used for official documents.
+Open http://localhost:5173. API docs: http://localhost:8000/docs.
 
-## Supported formats in this starter
-- DOCX: extract and create translated DOCX output.
-- PDF: extract text for preview; exact visual-layout preservation and scanned-PDF OCR are planned extensions.
-- XLSX/PPTX and image OCR: planned extensions.
+## API
+- `GET /api/health`: health check.
+- `GET /api/formats`: supported extensions and output format.
+- `POST /api/translate`: upload a supported file and receive a DOCX response.
 
-Preserving exact page layout, seals, signatures, stamps, embedded images, and fonts is format- and language-dependent. Always compare the output with the source.
-
-## Security
-- Uploaded documents are processed in memory and are not intentionally persisted by this starter.
-- Configure HTTPS, authentication, rate limits, malware scanning, retention controls, and encrypted storage before public deployment.
-- Never upload confidential documents to a third-party translation provider without authorization.
+## Security and fidelity
+Uploads are processed in memory and are not intentionally persisted. Configure HTTPS, authentication, rate limits, malware scanning and retention controls before public deployment. Text extraction does not preserve original page layout, charts, images, seals, signatures or complex tables exactly. Always review exported documents.
 
 ## License
-MIT. See [LICENSE](LICENSE).
+MIT.
