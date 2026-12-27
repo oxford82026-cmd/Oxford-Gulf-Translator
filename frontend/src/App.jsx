@@ -61,7 +61,7 @@ function downloadWord(blob, filename = "oxford-gulf-translation.docx") {
 
 export default function App() {
   const [file, setFile] = useState(null);
-  const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+  const API = import.meta.env.VITE_API_URL || "https://oxford-gulf-translator-api.onrender.com";
   const [authMode, setAuthMode] = useState("checking");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
