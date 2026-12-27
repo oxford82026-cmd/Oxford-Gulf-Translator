@@ -4,6 +4,7 @@ from io import BytesIO
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from .auth import router as auth_router, require_user
 from .services.documents import extract_text, make_docx, SUPPORTED
 from .services.translator import get_translator
 
@@ -13,9 +14,9 @@ app = FastAPI(
     version="0.2.0",
 )
 
-app.add_middleware(
+app.include_router(auth_router)\n\napp.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
