@@ -20,4 +20,4 @@ services:
       - key: MAX_UPLOAD_MB
         value: "20"
       - key: TRANSLATION_PROVIDER
-        value: demo
+        value: argos
