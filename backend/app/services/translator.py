@@ -21,7 +21,7 @@ def _normalise_language(code: str) -> str:
 
 
 class ArgosTranslator:
-    """Local neural translation using installed Argos language packages."""
+    """Local neural translation using installed Argos language packages. Models must be installed first."""
 
     def translate(self, text: str, source_language: str, target_language: str) -> TranslationResult:
         try:
