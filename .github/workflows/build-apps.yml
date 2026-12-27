@@ -1,4 +1,5 @@
 name: Build desktop and Android apps
+# Rebuild installers after fixing Electron file:// asset paths
 on:
   workflow_dispatch:
   push:
