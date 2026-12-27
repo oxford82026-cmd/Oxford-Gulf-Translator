@@ -172,7 +172,7 @@ export default function App() {
     }
     syncQueue();
     return () => { cancelled = true; };
-  }, [isOnline, authMode, token]);
+  }, [isOnline, authMode, token, queueCount]);
 
   if (authMode !== "ready") return <main className="shell"><section className="workspace auth-panel"><div className="brand-mark"><Languages size={25}/></div><h1>OXFORD GULF</h1><h2>{authMode === "setup" ? "إنشاء حساب المالك الأول" : authMode === "offline" ? "يلزم الاتصال الأول بالخادم" : authMode === "checking" ? "جارٍ التحقق..." : "تسجيل الدخول"}</h2><p>{authMode === "setup" ? "أنشئ اسم المستخدم وكلمة مرور قوية لا تقل عن 12 حرفاً." : "سجّل الدخول أول مرة أثناء الاتصال بالإنترنت. بعد ذلك يمكنك فتح مساحة العمل دون اتصال."}</p>{authMode === "offline" ? <p>اتصل بالإنترنت لإعداد الحساب الأول أو تسجيل الدخول لأول مرة.</p> : authMode !== "checking" && <form onSubmit={authenticate}><input className="auth-input" placeholder="اسم المستخدم" value={username} onChange={e=>setUsername(e.target.value)} minLength={3} required/><input className="auth-input" type="password" placeholder="كلمة المرور (12 حرفاً على الأقل)" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} required/><button className="primary"> {authMode === "setup" ? "إنشاء الحساب والدخول" : "دخول"}</button>{authError && <div className="notice warning">{authError}</div>}</form>}</section></main>;
 
