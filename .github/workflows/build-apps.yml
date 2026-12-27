@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["frontend/**", ".github/workflows/build-apps.yml"]
+    paths: ["frontend/**", "backend/**", "docker-compose.yml", ".github/workflows/build-apps.yml"]
 permissions:
   contents: read
 jobs:
