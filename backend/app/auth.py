@@ -6,7 +6,21 @@ from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 DB_PATH = Path(os.getenv("AUTH_DB_PATH", "/data/oxford_gulf_auth.sqlite3"))
-TOKEN_SECRET = os.getenv("AUTH_TOKEN_SECRET", "")
+def _secret():
+    configured = os.getenv("AUTH_TOKEN_SECRET")
+    if configured:
+        return configured
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    secret_file = DB_PATH.parent / ".auth_token_secret"
+    if not secret_file.exists():
+        secret_file.write_text(secrets.token_urlsafe(48), encoding="utf-8")
+        try:
+            secret_file.chmod(0o600)
+        except OSError:
+            pass
+    return secret_file.read_text(encoding="utf-8").strip()
+
+TOKEN_SECRET = _secret()
 bearer = HTTPBearer(auto_error=False)
 
 def _db():
