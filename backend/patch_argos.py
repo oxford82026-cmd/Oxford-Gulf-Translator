@@ -19,7 +19,7 @@ source = source.replace(
     "                raise RuntimeError('Stanza is not installed; use ARGOS_CHUNK_TYPE=MINISBD')\n"
     "            self.stanza_pipeline = stanza.Pipeline(",
 )
-if "import stanza\n" in source or "stanza = None" not in source:
+if "stanza = None" not in source:
     raise RuntimeError("Could not apply optional Stanza patch to Argos sbd.py")
 sbd_path.write_text(source, encoding="utf-8")
 print("Argos configured for MiniSBD without optional Stanza/PyTorch.")
