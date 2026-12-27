@@ -67,21 +67,18 @@ def install_language_pair(
         import argostranslate.translate
         argostranslate.package.update_package_index()
         available = argostranslate.package.get_available_packages()
-        installed_codes = {lang.code for lang in argostranslate.translate.get_installed_languages()}
-        if source in installed_codes and target in installed_codes:
-            try:
-                argostranslate.translate.translate("test", source, target)
-                return {"status": "already_installed", "source": source, "target": target}
-            except Exception:
-                pass
+        def has_route(from_code, to_code):
+            from_lang = argostranslate.translate.get_language_from_code(from_code)
+            to_lang = argostranslate.translate.get_language_from_code(to_code)
+            return bool(from_lang and to_lang and from_lang.get_translation(to_lang))
+
+        if has_route(source, target):
+            return {"status": "already_installed", "source": source, "target": target}
 
         # Prefer a direct model; otherwise install an English pivot route when available.
         pairs = [(source, target)] if any(p.from_code == source and p.to_code == target for p in available) else [(source, "en"), ("en", target)]
         for from_code, to_code in pairs:
-            if from_code == to_code:
-                continue
-            installed = {lang.code for lang in argostranslate.translate.get_installed_languages()}
-            if from_code in installed and to_code in installed:
+            if from_code == to_code or has_route(from_code, to_code):
                 continue
             model = next((p for p in available if p.from_code == from_code and p.to_code == to_code), None)
             if model is None:
