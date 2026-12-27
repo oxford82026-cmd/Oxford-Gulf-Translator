@@ -5,6 +5,11 @@ Open-source multilingual document extraction and translation workspace.
 ## Accepted input formats
 DOCX, PDF (text-based), TXT, Markdown, CSV, TSV, XLSX, PPTX, HTML, RTF, ODT, JSON and XML. The result is always generated as an editable Word DOCX file.
 
+## Real translation engine
+The backend uses **Argos Translate** (open source, offline-capable neural machine translation). The server does not send document text to a commercial translation API. Install the required source/target language model from the app's language section while online; model files are downloaded from the Argos package index. English ↔ Arabic models are listed in the official index. Auto source-language detection is supported.
+
+Language models are installed on the backend host, not bundled in the Android APK or Windows installer. Therefore, the current mobile/desktop offline mode still queues files for later upload; it does not translate locally while disconnected. On Render Free, local model files are ephemeral and may be lost after a restart or redeploy, and memory limits may constrain larger models. For reliable persistent server-side models, use a host with persistent disk; for true device-offline translation, a separate desktop/mobile model-packaging build is required.
+
 **Not literally every file format is supported.** Legacy binary Office formats (DOC/XLS/PPT), image-only documents, scanned PDFs, audio/video, archives and proprietary formats require conversion or additional modules. Scanned documents need OCR (for example Tesseract) before text can be extracted.
 
 ## Important translation status
