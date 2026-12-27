@@ -10,4 +10,11 @@ striprtf>=0.0.26
 odfpy>=1.4
 psycopg[binary]>=3.2,<4
 langdetect>=1.0.9
-\n# Minimal CPU runtime for Argos; install Argos itself without optional NLP/GPU extras in Dockerfile.\nctranslate2>=4.9,<5\nsentencepiece>=0.2.3,<0.3\npackaging>=23\nsacremoses>=0.0.53,<0.2\nminisbd>=0.1\nonnxruntime>=1.17\n
+
+# Minimal CPU runtime for Argos; install Argos itself without optional NLP/GPU extras in Dockerfile.
+ctranslate2>=4.9,<5
+sentencepiece>=0.2.3,<0.3
+packaging>=23
+sacremoses>=0.0.53,<0.2
+minisbd>=0.1
+onnxruntime>=1.17
