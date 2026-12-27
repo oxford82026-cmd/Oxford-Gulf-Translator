@@ -14,7 +14,9 @@ app = FastAPI(
     version="0.2.0",
 )
 
-app.include_router(auth_router)\n\napp.add_middleware(
+app.include_router(auth_router)
+
+app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
@@ -37,6 +39,7 @@ async def translate_document(
     file: UploadFile = File(...),
     source_language: str = Form("auto"),
     target_language: str = Form("ar"),
+    current_user: str = __import__("fastapi").Depends(require_user),
 ):
     filename = Path(file.filename or "document").name
     suffix = Path(filename).suffix.lower()
