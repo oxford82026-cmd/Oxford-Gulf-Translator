@@ -1,21 +1,20 @@
 import os
 from pathlib import Path
 from io import BytesIO
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from .auth import router as auth_router, require_user
 from .services.documents import extract_text, make_docx, SUPPORTED
-from .services.translator import get_translator
+from .services.translator import get_translator, TranslationModelMissing
 
 app = FastAPI(
     title="Oxford Gulf Translator API",
-    description="Multilingual document extraction and Word export API. Machine output is not certified.",
-    version="0.2.0",
+    description="Multilingual document translation with local Argos models. Machine output is not certified.",
+    version="0.3.0",
 )
 
 app.include_router(auth_router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,20 +25,81 @@ app.add_middleware(
 
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "20"))
 
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "Oxford Gulf Translator", "version": "0.2.0"}
+    return {"status": "ok", "service": "Oxford Gulf Translator", "version": "0.3.0"}
+
 
 @app.get("/api/formats")
 def formats():
     return {"accepted_extensions": sorted(SUPPORTED), "output_format": ".docx"}
+
+
+@app.get("/api/languages")
+def language_status(current_user: str = Depends(require_user)):
+    try:
+        import argostranslate.translate
+        installed = sorted({lang.code for lang in argostranslate.translate.get_installed_languages()})
+    except ImportError:
+        installed = []
+    return {
+        "provider": os.getenv("TRANSLATION_PROVIDER", "argos"),
+        "installed_language_codes": installed,
+        "note": "Install each required language direction. Model files are stored on this server.",
+    }
+
+
+@app.post("/api/languages/install")
+def install_language_pair(
+    source_language: str = Form(...),
+    target_language: str = Form(...),
+    current_user: str = Depends(require_user),
+):
+    source = source_language.strip().lower()
+    target = target_language.strip().lower()
+    if source not in {"ar", "en", "fr", "de", "es", "it", "tr", "ur", "hi", "zh", "ja", "ru"} or target not in {"ar", "en", "fr", "de", "es", "it", "tr", "ur", "hi", "zh", "ja", "ru"}:
+        raise HTTPException(400, "Unsupported language selection.")
+    if source == target:
+        raise HTTPException(400, "Source and target languages must be different.")
+    try:
+        import argostranslate.package
+        import argostranslate.translate
+        argostranslate.package.update_package_index()
+        available = argostranslate.package.get_available_packages()
+        installed_codes = {lang.code for lang in argostranslate.translate.get_installed_languages()}
+        if source in installed_codes and target in installed_codes:
+            try:
+                argostranslate.translate.translate("test", source, target)
+                return {"status": "already_installed", "source": source, "target": target}
+            except Exception:
+                pass
+
+        # Prefer a direct model; otherwise install an English pivot route when available.
+        pairs = [(source, target)] if any(p.from_code == source and p.to_code == target for p in available) else [(source, "en"), ("en", target)]
+        for from_code, to_code in pairs:
+            if from_code == to_code:
+                continue
+            installed = {lang.code for lang in argostranslate.translate.get_installed_languages()}
+            if from_code in installed and to_code in installed:
+                continue
+            model = next((p for p in available if p.from_code == from_code and p.to_code == to_code), None)
+            if model is None:
+                raise HTTPException(404, f"No free Argos model is listed for {from_code} → {to_code}.")
+            argostranslate.package.install_from_path(model.download())
+        return {"status": "installed", "source": source, "target": target, "provider": "argos-local"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, f"Could not install language model: {exc}") from exc
+
 
 @app.post("/api/translate")
 async def translate_document(
     file: UploadFile = File(...),
     source_language: str = Form("auto"),
     target_language: str = Form("ar"),
-    current_user: str = __import__("fastapi").Depends(require_user),
+    current_user: str = Depends(require_user),
 ):
     filename = Path(file.filename or "document").name
     suffix = Path(filename).suffix.lower()
@@ -57,7 +117,14 @@ async def translate_document(
         raise HTTPException(400, f"Could not read document: {exc}") from exc
     if not source_text.strip():
         raise HTTPException(422, "No extractable text found. Scanned PDFs and image-only files need OCR.")
-    result = get_translator().translate(source_text, source_language, target_language)
+    try:
+        result = get_translator().translate(source_text, source_language, target_language)
+    except TranslationModelMissing as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
     output = make_docx(result.text)
     headers = {
         "Content-Disposition": 'attachment; filename="oxford-gulf-translation.docx"',
