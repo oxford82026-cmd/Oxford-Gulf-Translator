@@ -74,7 +74,8 @@ export default function App() {
   const [target, setTarget] = useState("ar");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [demo, setDemo] = useState(false);\n  const [installingModel, setInstallingModel] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [installingModel, setInstallingModel] = useState(false);
 
   async function refreshQueueCount() {
     try { setQueueCount((await getQueuedDocuments()).length); } catch { setQueueCount(0); }
@@ -104,7 +105,21 @@ export default function App() {
     } catch (err) { setAuthError(err.message || "تعذر الاتصال بالخادم."); }
   }
 
-  async function installLanguageModel() {\n    if (source === "auto") { setMessage("اختر لغة المصدر يدوياً أولاً لتثبيت حزمة اللغات."); return; }\n    if (source === target) { setMessage("اختر لغتين مختلفتين."); return; }\n    setInstallingModel(true); setMessage("");\n    try {\n      const body = new FormData(); body.append("source_language", source); body.append("target_language", target);\n      const response = await fetch(API + "/api/languages/install", { method: "POST", headers: { Authorization: "Bearer " + token }, body });\n      const data = await response.json().catch(() => ({}));\n      if (!response.ok) throw new Error(data.detail || "تعذر تثبيت حزمة اللغة.");\n      setMessage("تم تثبيت حزمة الترجمة " + source + " ← " + target + " على الخادم. يمكنك الآن ترجمة المستندات بهذا الاتجاه.");\n    } catch (err) { setMessage(err.message || "تعذر تثبيت حزمة اللغة."); }\n    finally { setInstallingModel(false); }\n  }\n\n  async function saveForLater() {
+  async function installLanguageModel() {
+    if (source === "auto") { setMessage("اختر لغة المصدر يدوياً أولاً لتثبيت حزمة اللغات."); return; }
+    if (source === target) { setMessage("اختر لغتين مختلفتين."); return; }
+    setInstallingModel(true); setMessage("");
+    try {
+      const body = new FormData(); body.append("source_language", source); body.append("target_language", target);
+      const response = await fetch(API + "/api/languages/install", { method: "POST", headers: { Authorization: "Bearer " + token }, body });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "تعذر تثبيت حزمة اللغة.");
+      setMessage("تم تثبيت حزمة الترجمة " + source + " ← " + target + " على الخادم. يمكنك الآن ترجمة المستندات بهذا الاتجاه.");
+    } catch (err) { setMessage(err.message || "تعذر تثبيت حزمة اللغة."); }
+    finally { setInstallingModel(false); }
+  }
+
+  async function saveForLater() {
     try {
       await queueDocument(file, source, target);
       await refreshQueueCount();
@@ -201,7 +216,8 @@ export default function App() {
           <div className="swap"><ArrowLeftRight size={18}/></div>
           <div className="field"><label>الترجمة إلى</label><select value={target} onChange={e=>setTarget(e.target.value)}>{languages.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
         </div>
-        <button type="button" className="model-install" onClick={installLanguageModel} disabled={installingModel || !isOnline || source === "auto" || source === target}>{installingModel ? "جارٍ تنزيل وتثبيت نموذج الترجمة..." : "تثبيت حزمة اللغات المختارة على الخادم"}</button>\n        <button className="primary" disabled={busy || !file}><Languages size={18}/>{busy ? "جارٍ تجهيز المستند..." : isOnline ? "معالجة المستند إلى Word" : "حفظ المستند للمزامنة عند الاتصال"}</button>
+        <button type="button" className="model-install" onClick={installLanguageModel} disabled={installingModel || !isOnline || source === "auto" || source === target}>{installingModel ? "جارٍ تنزيل وتثبيت نموذج الترجمة..." : "تثبيت حزمة اللغات المختارة على الخادم"}</button>
+        <button className="primary" disabled={busy || !file}><Languages size={18}/>{busy ? "جارٍ تجهيز المستند..." : isOnline ? "معالجة المستند إلى Word" : "حفظ المستند للمزامنة عند الاتصال"}</button>
         {message && <div className={demo ? "notice warning" : "notice"}><AlertTriangle size={17}/>{message}</div>}
       </form>
     </section>
