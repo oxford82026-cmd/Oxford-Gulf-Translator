@@ -9,3 +9,5 @@ python-pptx>=1.0
 striprtf>=0.0.26
 odfpy>=1.4
 psycopg[binary]>=3.2,<4
+argostranslate>=1.11,<2
+langdetect>=1.0.9
