@@ -50,3 +50,9 @@ Both apps call the backend API. Set the GitHub repository variable `VITE_API_URL
 
 ## Owner account and login
 On first launch, create the owner username and a password of at least 12 characters. Only the first account can be created. Passwords are stored as salted scrypt hashes in SQLite; session tokens are signed with a private key generated on the server and persisted beside the database. Keep the database and its `.auth_token_secret` file private and backed up together. Set `AUTH_TOKEN_SECRET` to a long random secret in production if you prefer managing the signing key yourself.
+
+## Offline-ready behavior
+The frontend includes a service worker that caches the app shell after the first successful online visit. After the owner has signed in once, the saved session allows opening the workspace offline on that same device. Documents selected while offline are stored in that device's IndexedDB queue and uploaded automatically when connectivity returns; the resulting DOCX files are downloaded after successful server processing.
+
+Offline mode does **not** run document extraction or translation locally. It queues files for later server processing. Real offline translation requires bundling a local translation model and its language data, which is a separate, device-specific feature. Do not rely on browser storage as the only copy of important documents.
+
