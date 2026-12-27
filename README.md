@@ -41,3 +41,12 @@ Uploads are processed in memory and are not intentionally persisted. Configure H
 
 ## License
 MIT.
+
+
+## Desktop EXE and Android APK
+GitHub Actions builds a Windows portable EXE and an Android debug APK. Open the repository's **Actions** tab, select **Build desktop and Android apps**, and download the artifacts from a successful run. The APK is a debug-signed installable build, not a Play Store release-signed package.
+
+Both apps call the backend API. Set the GitHub repository variable `VITE_API_URL` to the public HTTPS URL of your deployed API before building; without it, the app falls back to `http://localhost:8000`, which is only suitable for local development. Deploy the backend with HTTPS and persistent storage before using the mobile app remotely.
+
+## Owner account and login
+On first launch, create the owner username and a password of at least 12 characters. Only the first account can be created. Passwords are stored as salted scrypt hashes in SQLite; session tokens are signed with a private key generated on the server and persisted beside the database. Keep the database and its `.auth_token_secret` file private and backed up together. Set `AUTH_TOKEN_SECRET` to a long random secret in production if you prefer managing the signing key yourself.
