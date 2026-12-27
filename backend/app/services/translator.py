@@ -48,14 +48,24 @@ class ArgosTranslator:
                 "ثبّت حزمة اللغات من إعدادات اللغات أولاً."
             )
 
-        # Translate paragraph by paragraph to keep document boundaries and limit memory use.
+        # Preserve paragraph boundaries and split long text into sentence-sized chunks.
         paragraphs = re.split(r"(\n+)", text)
         output = []
         for part in paragraphs:
             if not part or part.isspace():
                 output.append(part)
                 continue
-            output.append(argostranslate.translate.translate(part, source, target))
+            sentences = re.split(r"(?<=[.!?؟。؛])(?=\s|$)", part)
+            for sentence in sentences:
+                remaining = sentence
+                while len(remaining) > 700:
+                    cut = remaining.rfind(" ", 0, 700)
+                    if cut < 200:
+                        cut = 700
+                    output.append(argostranslate.translate.translate(remaining[:cut], source, target))
+                    remaining = remaining[cut:]
+                if remaining:
+                    output.append(argostranslate.translate.translate(remaining, source, target))
         return TranslationResult(text="".join(output), provider="argos-local")
 
 
