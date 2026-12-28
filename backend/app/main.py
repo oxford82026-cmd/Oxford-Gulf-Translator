@@ -57,40 +57,38 @@ def install_language_pair(
     target_language: str = Form(...),
     current_user: str = Depends(require_user),
 ):
+    """Verify preinstalled models; never download large models in a live web worker."""
     source = source_language.strip().lower()
     target = target_language.strip().lower()
-    if source not in {"ar", "en", "fr", "de", "es", "it", "tr", "ur", "hi", "zh", "ja", "ru"} or target not in {"ar", "en", "fr", "de", "es", "it", "tr", "ur", "hi", "zh", "ja", "ru"}:
+    supported = {"ar", "en", "fr", "de", "es", "it", "tr", "ur", "hi", "zh", "ja", "ru"}
+    if source not in supported or target not in supported:
         raise HTTPException(400, "Unsupported language selection.")
     if source == target:
         raise HTTPException(400, "Source and target languages must be different.")
     try:
-        import argostranslate.package
         import argostranslate.translate
-        argostranslate.package.update_package_index()
-        available = argostranslate.package.get_available_packages()
-        def has_route(from_code, to_code):
-            from_lang = argostranslate.translate.get_language_from_code(from_code)
-            to_lang = argostranslate.translate.get_language_from_code(to_code)
-            return bool(from_lang and to_lang and from_lang.get_translation(to_lang))
-
-        if has_route(source, target):
-            return {"status": "already_installed", "source": source, "target": target}
-
-        # Prefer a direct model; otherwise install an English pivot route when available.
-        pairs = [(source, target)] if any(p.from_code == source and p.to_code == target for p in available) else [(source, "en"), ("en", target)]
-        for from_code, to_code in pairs:
-            if from_code == to_code or has_route(from_code, to_code):
-                continue
-            model = next((p for p in available if p.from_code == from_code and p.to_code == to_code), None)
-            if model is None:
-                raise HTTPException(404, f"No free Argos model is listed for {from_code} → {to_code}.")
-            argostranslate.package.install_from_path(model.download())
-        return {"status": "installed", "source": source, "target": target, "provider": "argos-local"}
+        from_lang = argostranslate.translate.get_language_from_code(source)
+        to_lang = argostranslate.translate.get_language_from_code(target)
+        route = from_lang.get_translation(to_lang) if from_lang and to_lang else None
+        if route is None:
+            raise HTTPException(
+                409,
+                f"حزمة الترجمة {source} → {target} غير موجودة على الخادم. "
+                "أعد نشر الخادم لتثبيت الحزم الافتراضية؛ لن يتم تنزيل نموذج كبير أثناء تشغيل الخدمة."
+            )
+        return {
+            "status": "already_installed",
+            "source": source,
+            "target": target,
+            "provider": "argos-local",
+            "message": "Translation model is installed and ready."
+        }
     except HTTPException:
         raise
+    except ImportError as exc:
+        raise HTTPException(503, "محرك Argos غير مثبت على الخادم.") from exc
     except Exception as exc:
-        raise HTTPException(502, f"Could not install language model: {exc}") from exc
-
+        raise HTTPException(503, f"تعذر التحقق من حزمة الترجمة: {exc}") from exc
 
 @app.post("/api/translate")
 async def translate_document(
