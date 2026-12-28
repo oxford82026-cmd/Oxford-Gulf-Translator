@@ -226,6 +226,6 @@ export default function App() {
       <div><FileText/><strong>ملف Word الناتج</strong><span>يتم تنزيل النتيجة بصيغة DOCX قابلة للتحرير عند الاتصال بالخادم.</span></div>
       <div><Globe2/><strong>صيغ متعددة</strong><span>استخراج النص من المستندات والجداول والعروض.</span></div>
     </section>
-    <footer><span>© 2026 Oxford Gulf Translator</span><span><AlertTriangle size={13}/> الترجمة الفعلية دون إنترنت تتطلب محرك ترجمة محلياً؛ وملفات PDF المصورة تحتاج OCR.</span></footer>
+    <footer><span>© 2026 Oxford Gulf Translator</span><span><AlertTriangle size={13}/> الترجمة الفعلية دون إنترنت تتطلب محرك ترجمة محلياً؛ وOCR مدمج لملفات PDF المصورة والصور.</span></footer>
   </main>;
 }
