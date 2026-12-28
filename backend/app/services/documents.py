@@ -80,9 +80,8 @@ def _ocr_image(image) -> str:
 
 def _pdf_text_with_ocr(data: bytes) -> str:
     reader = PdfReader(BytesIO(data))
-    extracted = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
-    if extracted:
-        return extracted
+    if len(reader.pages) > OCR_MAX_PDF_PAGES:
+        raise ValueError(f"PDF has {len(reader.pages)} pages; OCR processing is limited to {OCR_MAX_PDF_PAGES} pages per file.")
     try:
         import fitz
         from PIL import Image
@@ -90,62 +89,17 @@ def _pdf_text_with_ocr(data: bytes) -> str:
         raise ValueError("OCR support for scanned PDFs is not installed on this server.") from exc
     try:
         pdf = fitz.open(stream=data, filetype="pdf")
-        if pdf.page_count > OCR_MAX_PDF_PAGES:
-            raise ValueError(f"Scanned PDF has {pdf.page_count} pages; OCR is limited to {OCR_MAX_PDF_PAGES} pages per file.")
         pages = []
-        for page in pdf:
-            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
-            image = Image.open(BytesIO(pix.tobytes("png")))
-            pages.append(_ocr_image(image))
-        return "\n\n".join(text for text in pages if text).strip()
+        for index, page in enumerate(pdf):
+            text = (reader.pages[index].extract_text() or "").strip()
+            if not text:
+                pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+                image = Image.open(BytesIO(pix.tobytes("png")))
+                text = _ocr_image(image)
+            pages.append(text)
+        return "\\n\\n".join(text for text in pages if text).strip()
     except ValueError:
         raise
     except Exception as exc:
         raise ValueError(f"Could not OCR scanned PDF: {exc}") from exc
 
-def extract_text(filename: str, data: bytes) -> str:
-    suffix = Path(filename).suffix.lower()
-    if suffix not in SUPPORTED:
-        raise ValueError(f"Unsupported format: {suffix or 'unknown'}")
-    if suffix == ".docx":
-        return _docx_text(data)
-    if suffix == ".pdf":
-        return _pdf_text_with_ocr(data)
-    if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}:
-        return _ocr_image(data)
-    if suffix in {".txt", ".md", ".csv", ".tsv", ".json", ".xml"}:
-        encoding = "utf-8-sig"
-        text = data.decode(encoding, errors="replace")
-        if suffix == ".tsv":
-            rows = csv_reader(StringIO(text), delimiter="\t")
-            return "\n".join(" | ".join(row) for row in rows)
-        if suffix == ".csv":
-            rows = csv_reader(StringIO(text))
-            return "\n".join(" | ".join(row) for row in rows)
-        if suffix == ".json":
-            try:
-                return json.dumps(json.loads(text), ensure_ascii=False, indent=2)
-            except json.JSONDecodeError:
-                return text
-        return text
-    if suffix in {".html", ".htm"}:
-        parser = TextExtractor()
-        parser.feed(data.decode("utf-8", errors="replace"))
-        return "\n".join(parser.parts)
-    if suffix == ".rtf":
-        return rtf_to_text(data.decode("utf-8", errors="replace"))
-    if suffix == ".xlsx":
-        return _xlsx_text(data)
-    if suffix == ".pptx":
-        return _pptx_text(data)
-    if suffix == ".odt":
-        return _odt_text(data)
-    raise ValueError("This file format is not supported.")
-
-def make_docx(text: str) -> bytes:
-    doc = Document()
-    for paragraph in text.splitlines():
-        doc.add_paragraph(paragraph)
-    output = BytesIO()
-    doc.save(output)
-    return output.getvalue()
