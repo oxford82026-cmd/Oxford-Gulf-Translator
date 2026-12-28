@@ -1,4 +1,5 @@
 import os
+import unicodedata
 from pathlib import Path
 from io import BytesIO
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends
@@ -110,6 +111,8 @@ async def translate_document(
         raise HTTPException(413, f"File exceeds the {MAX_UPLOAD_MB} MB limit.")
     try:
         source_text = extract_text(filename, data)
+        # Normalize Arabic presentation forms and compatibility glyphs before language detection.
+        source_text = unicodedata.normalize("NFKC", source_text)
     except Exception as exc:
         raise HTTPException(400, f"Could not read document: {exc}") from exc
     if not source_text.strip():
