@@ -3,7 +3,6 @@ from pathlib import Path
 from csv import reader as csv_reader
 from html.parser import HTMLParser
 import json
-import re
 import zipfile
 
 from docx import Document
@@ -17,8 +16,10 @@ from odf import teletype
 
 SUPPORTED = {
     ".docx", ".pdf", ".txt", ".md", ".csv", ".tsv", ".xlsx",
-    ".pptx", ".html", ".htm", ".rtf", ".odt", ".json", ".xml"
+    ".pptx", ".html", ".htm", ".rtf", ".odt", ".json", ".xml",
+    ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"
 }
+OCR_MAX_PDF_PAGES = 40
 
 class TextExtractor(HTMLParser):
     def __init__(self):
@@ -66,6 +67,42 @@ def _odt_text(data: bytes) -> str:
     nodes = document.getElementsByType(P) + document.getElementsByType(H)
     return "\n".join(teletype.extractText(node) for node in nodes if teletype.extractText(node).strip())
 
+def _ocr_image(image) -> str:
+    try:
+        import pytesseract
+        from PIL import Image
+        if not isinstance(image, Image.Image):
+            image = Image.open(BytesIO(image))
+        image = image.convert("RGB")
+        return pytesseract.image_to_string(image, lang="ara+eng", config="--psm 3").strip()
+    except Exception as exc:
+        raise ValueError(f"OCR failed. Check that Tesseract Arabic and English language data are installed: {exc}") from exc
+
+def _pdf_text_with_ocr(data: bytes) -> str:
+    reader = PdfReader(BytesIO(data))
+    extracted = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    if extracted:
+        return extracted
+    try:
+        import fitz
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError("OCR support for scanned PDFs is not installed on this server.") from exc
+    try:
+        pdf = fitz.open(stream=data, filetype="pdf")
+        if pdf.page_count > OCR_MAX_PDF_PAGES:
+            raise ValueError(f"Scanned PDF has {pdf.page_count} pages; OCR is limited to {OCR_MAX_PDF_PAGES} pages per file.")
+        pages = []
+        for page in pdf:
+            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+            image = Image.open(BytesIO(pix.tobytes("png")))
+            pages.append(_ocr_image(image))
+        return "\n\n".join(text for text in pages if text).strip()
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(f"Could not OCR scanned PDF: {exc}") from exc
+
 def extract_text(filename: str, data: bytes) -> str:
     suffix = Path(filename).suffix.lower()
     if suffix not in SUPPORTED:
@@ -73,8 +110,9 @@ def extract_text(filename: str, data: bytes) -> str:
     if suffix == ".docx":
         return _docx_text(data)
     if suffix == ".pdf":
-        reader = PdfReader(BytesIO(data))
-        return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+        return _pdf_text_with_ocr(data)
+    if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}:
+        return _ocr_image(data)
     if suffix in {".txt", ".md", ".csv", ".tsv", ".json", ".xml"}:
         encoding = "utf-8-sig"
         text = data.decode(encoding, errors="replace")
