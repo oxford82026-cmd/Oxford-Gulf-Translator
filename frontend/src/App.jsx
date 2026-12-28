@@ -6,7 +6,7 @@ const languages = [
   ["es", "Español"], ["it", "Italiano"], ["tr", "Türkçe"], ["ur", "اردو"],
   ["hi", "हिन्दी"], ["zh", "中文"], ["ja", "日本語"], ["ru", "Русский"]
 ];
-const accepted = ".docx,.pdf,.txt,.md,.csv,.tsv,.xlsx,.pptx,.html,.htm,.rtf,.odt,.json,.xml";
+const accepted = ".docx,.pdf,.txt,.md,.csv,.tsv,.xlsx,.pptx,.html,.htm,.rtf,.odt,.json,.xml,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp";
 const DB_NAME = "oxford-gulf-offline";
 const STORE = "pending-documents";
 
@@ -209,7 +209,7 @@ export default function App() {
           <input type="file" accept={accepted} onChange={e => {setFile(e.target.files?.[0] || null);setMessage("");}} />
           <div className="upload-icon"><UploadCloud size={27}/></div>
           <strong>{file ? file.name : "اسحب المستند إلى هنا أو اضغط للاختيار"}</strong>
-          <span>{file ? (file.size / 1024 / 1024).toFixed(2) + " MB · جاهز للمعالجة" : "Word · PDF · Excel · PowerPoint · TXT · CSV · HTML · RTF · ODT · JSON · XML · الحد الأقصى 20 MB"}</span>
+          <span>{file ? (file.size / 1024 / 1024).toFixed(2) + " MB · جاهز للمعالجة" : "Word · PDF (حتى الممسوح ضوئياً) · الصور · Excel · PowerPoint · TXT · CSV · HTML · RTF · ODT · JSON · XML · الحد الأقصى 20 MB"}</span>
         </label>
         <div className="language-row">
           <div className="field"><label>لغة المستند الأصلي</label><select value={source} onChange={e=>setSource(e.target.value)}><option value="auto">اكتشاف تلقائي</option>{languages.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
