@@ -113,7 +113,7 @@ async def translate_document(
     except Exception as exc:
         raise HTTPException(400, f"Could not read document: {exc}") from exc
     if not source_text.strip():
-        raise HTTPException(422, "No extractable text found. Scanned PDFs and image-only files need OCR.")
+        raise HTTPException(422, "No text could be recognized. Make sure the scan is clear and contains Arabic or English text; OCR supports up to 40 PDF pages.")
     try:
         result = get_translator().translate(source_text, source_language, target_language)
     except TranslationModelMissing as exc:
