@@ -12,8 +12,8 @@ Language models are installed on the backend host, not bundled in the Android AP
 
 **Not literally every file format is supported.** Legacy binary Office formats (DOC/XLS/PPT), image-only documents, scanned PDFs, audio/video, archives and proprietary formats require conversion or additional modules. Scanned documents need OCR (for example Tesseract) before text can be extracted.
 
-## Important translation status
-The current built-in provider is a demo placeholder. It proves the upload, extraction and Word-export workflow but does not perform a real translation. Configure a production translation provider before using it for translation work. Never treat machine output as certified legal translation.
+## Translation status
+The backend uses the local Argos neural translation engine by default. The Docker image preinstalls English → Arabic and Arabic → English models during image build; other language directions are not guaranteed to be available. The API verifies model availability before translation and returns an explicit error if a requested model is missing. Never treat machine output as certified legal translation.
 
 ## Run locally
 
